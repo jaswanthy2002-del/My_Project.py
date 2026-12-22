@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Premium Survey AI Validator | Team 6</title>
+<style>
+*{box-sizing:border-box;font-family:Inter,Segoe UI,Arial}body{margin:0;background:#F6F8FC;color:#0F2A44}
+.top{background:#0F2A44;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+.top b{font-size:20px}.badge{background:#FFC107;color:#000;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:800}
+.badge2{background:#2ECC71;color:#fff;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:800}
+.wrap{display:flex}.side{width:230px;background:#fff;min-height:100vh;padding:16px;border-right:1px solid #E6EBF2;position:sticky;top:58px}
+.side button{width:100%;text-align:left;padding:11px 12px;border:0;background:#fff;border-radius:10px;cursor:pointer;font-weight:600;margin-bottom:6px}
+.side button.active{background:#0F2A44;color:#fff}.main{flex:1;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card{background:#fff;padding:16px;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.06);border:1px solid #E6EBF2}
+.card h2{margin:0;font-size:28px}.card p{margin:4px 0;color:#5B6B82}
+.box{background:#fff;padding:18px;border-radius:16px;border:1px solid #E6EBF2;margin-top:16px}
+table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #EEE;text-align:left;font-size:13px}
+input,textarea,select{width:100%;padding:10px;border:1px solid #D9E1EC;border-radius:10px;margin:6px 0}
+.btn{background:#0F2A44;color:#fff;border:0;padding:11px 18px;border-radius:10px;font-weight:700;cursor:pointer}
+.btn2{background:#2ECC71;color:#fff;border:0;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer}
+.btn3{background:#E74C3C;color:#fff;border:0;padding:8px 12px;border-radius:8px;cursor:pointer}
+.pill{padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700}.red{background:#FDEDEC;color:#C0392B}.yellow{background:#FEF9E7;color:#B7950B}.green{background:#EAFAF1;color:#1E8449}
+.upload{border:2px dashed #0F2A44;border-radius:16px;padding:28px;text-align:center;background:#F8FAFF}
+@media(max-width:800px){.cards{grid-template-columns:1fr 1fr}.side{display:none}}
+</style></head>
+<body>
+<div class="top"><div><b>🛡️ Premium Survey AI Validator</b><div style="font-size:12px;opacity:.8">Team 6 • PS-07 • Texoma (Fictional) • Personal Auto</div></div><div><span class="badge">⚠️ SYNTHETIC DATA</span> <span class="badge2">● SIMULATED ENGINE</span></div></div>
+<div class="wrap">
+<div class="side">
+<button class="active" onclick="show('dash',this)">🏠 Dashboard</button>
+<button onclick="show('upload',this)">📤 Upload Filing</button>
+<button onclick="show('map',this)">📄 Scenario Mapping</button>
+<button onclick="show('rating',this)">🧮 Rating Engine</button>
+<button onclick="show('exc',this)">⚠️ Exceptions</button>
+<button onclick="show('hist',this)">📊 History</button>
+<button onclick="show('tmpl',this)">📋 Template Preview</button>
+<button onclick="show('appr',this)">✅ Approval</button>
+<button onclick="show('audit',this)">🧾 Audit</button>
+<button onclick="show('sql',this)">💾 SQL Playground</button>
+<div style="background:#FFF3CD;padding:12px;border-radius:12px;margin-top:12px;font-size:12px"><b>💡 5-Min Demo</b><br>Upload → Mapping → Exceptions → Rating → History → Template → Approval → Audit</div>
+</div>
+<div class="main">
+<div id="dash">
+<div class="cards"><div class="card"><h2 id="c1">-</h2><p>Scenarios Parsed</p></div><div class="card"><h2 id="c2">-</h2><p>Exceptions Found</p></div><div class="card"><h2 id="c3" style="color:#C0392B">-</h2><p>Blocking - Must Resolve</p></div><div class="card"><h2>100%</h2><p>Source-Linked</p></div></div>
+<div class="box"><h3>🎯 What does it do?</h3><p>DOI Filing upload chesi → Scenarios extract chesi → SQL lo save chesi → Premium recalculate chesi → Thappulu unte Exceptions ga chupinchi → Manager Approval tharvatha ne Template Ready avthundi. <b>No real DOI filing. No real premium change.</b></p><button class="btn" onclick="show('upload',document.querySelectorAll('.side button')[1])">Start → Upload Filing</button></div>
+<div class="box"><h3>📄 Live Scenarios</h3><div id="dashTable"></div></div>
+</div>
+<div id="upload" style="display:none"><div class="box"><h3>📤 Upload DOI Filing / Survey File</h3><div class="upload"><p style="font-size:40px">📁</p><p><b>PDF / DOCX / XLSX / CSV</b> - Max 20 MB - Synthetic Only</p><input type="file" id="file"><br><button class="btn" onclick="doUpload()">Upload & Extract</button><p id="upMsg"></p></div><p>Demo lo: Upload cheste Deterministic Parser 6 scenarios ni extract chesthundi. AI unavailable ayithe kuda idi work avthundi.</p></div></div>
+<div id="map" style="display:none"><div class="box"><h3>📄 Scenario Mapping - Source Evidence + Confidence</h3><div id="mapTable"></div></div></div>
+<div id="rating" style="display:none"><div class="box"><h3>🧮 Rating - Miranova Deterministic Simulator v1.0 <span class="pill yellow">SIMULATED</span></h3><p>Formula: Base $1000 × Age × Vehicle × Limits. S05 / S06 ki premium ivvamu - Blocking exception undi kabatti.</p><button class="btn" onclick="doRate()">▶ Run Simulated Rating</button><div id="rateTable" style="margin-top:12px"></div></div></div>
+<div id="exc" style="display:none"><div class="box"><h3>⚠️ Anomaly Queue - Exceptions</h3><div id="excTable"></div></div></div>
+<div id="hist" style="display:none"><div class="box"><h3>📊 Historical Comparison - 2025 vs Current</h3><div id="histTable"></div><p style="font-size:12px;color:#666">Prior-year values are seeded synthetic records, not from second uploaded document. 2025 movements are unattributed.</p></div></div>
+<div id="tmpl" style="display:none"><div class="box"><h3>📋 Submission Template Preview - v1.0 <span class="pill yellow">NOT CERTIFIED DOI FORM</span></h3><div id="tmplTable"></div><p>Review preview only. Real filing ki certified form kadu.</p></div></div>
+<div id="appr" style="display:none"><div class="box"><h3>✅ Approval Gate</h3><p>Blocking exceptions anni resolve ayithe ne Approve avthundi. Lekapothe 422 error vasthundi.</p><input id="rev" value="Jaswanth Yellanti - Team 6" placeholder="Reviewer Name"><textarea id="cmt">Verified exceptions. Template ready for review.</textarea><button class="btn2" onclick="doApprove()">✅ APPROVE & LOCK</button><p id="apprMsg"></p></div></div>
+<div id="audit" style="display:none"><div class="box"><h3>🧾 Audit History - Evidence Replay</h3><button class="btn" onclick="loadAudit()">Refresh Audit</button><div id="auditTable"></div></div></div>
+<div id="sql" style="display:none"><div class="box"><h3>💾 Direct SQL Playground - SELECT Only</h3><p>Try: <code>SELECT code, vehicle, tier, final_premium FROM scenarios;</code></p><textarea id="q" rows="3">SELECT code, vehicle, tier, base_premium, final_premium FROM scenarios;</textarea><button class="btn" onclick="doSQL()">▶ Run SQL</button><div id="sqlRes"></div></div></div>
+</div></div>
+<script>
+function show(id,btn){document.querySelectorAll('.main>div').forEach(d=>d.style.display='none');document.getElementById(id).style.display='block';document.querySelectorAll('.side button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(id=='map')loadMap();if(id=='exc')loadExc();if(id=='hist')loadHist();if(id=='tmpl')loadTmpl();if(id=='audit')loadAudit();}
+async function loadDash(){let r=await fetch('/api/dashboard');let d=await r.json();c1.innerText=d.scenarios;c2.innerText=d.exceptions;c3.innerText=d.blocking;let s=await (await fetch('/api/scenarios')).json();dashTable.innerHTML='<table><tr><th>Code</th><th>Vehicle</th><th>Tier</th><th>Confidence</th><th>Final</th></tr>'+s.map(x=>`<tr><td>${x.code}</td><td>${x.vehicle}</td><td>${x.tier}</td><td>${x.confidence}</td><td>${x.final_premium||'—'}</td></tr>`).join('')+'</table>';}
+async function loadMap(){let s=await (await fetch('/api/scenarios')).json();mapTable.innerHTML='<table><tr><th>Code</th><th>Title</th><th>Source Evidence</th><th>Page</th><th>Confidence</th><th>Status</th></tr>'+s.map(x=>`<tr><td>${x.code}</td><td>${x.title}</td><td>${x.source_text}</td><td>${x.page}</td><td>${x.confidence}</td><td><span class="pill yellow">Needs Review</span></td></tr>`).join('')+'</table>';}
+async function doRate(){let s=await (await fetch('/api/rate',{method:'POST'})).json();rateTable.innerHTML='<table><tr><th>Code</th><th>Vehicle</th><th>Final Premium</th><th>Trace</th></tr>'+s.map(x=>`<tr><td>${x.code}</td><td>${x.vehicle}</td><td>${x.final_premium||'BLOCKED'}</td><td>${x.trace}</td></tr>`).join('')+'</table>';loadDash();}
+async function loadExc(){let e=await (await fetch('/api/exceptions')).json();excTable.innerHTML='<table><tr><th>ID</th><th>Scenario</th><th>Type</th><th>Kind</th><th>Message</th><th>Status</th><th>Action</th></tr>'+e.map(x=>`<tr><td>${x.id}</td><td>${x.scenario_code}</td><td>${x.type}</td><td><span class="pill ${x.kind=='BLOCKING'?'red':'yellow'}">${x.kind}</span></td><td>${x.message}</td><td>${x.status}</td><td>${x.status=='Open'?`<button class="btn3" onclick="resolveExc('${x.id}')">Resolve</button>`: '✅'}</td></tr>`).join('')+'</table>';}
+async function resolveExc(id){let r=prompt('Resolution reason:','Verified with source evidence');await fetch('/api/exceptions/'+id+'/resolve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({resolution:r})});loadExc();loadDash();}
+async function loadHist(){let h=await (await fetch('/api/history')).json();histTable.innerHTML='<table><tr><th>Scenario</th><th>Year</th><th>Prior Premium</th><th>Current Simulated</th></tr>'+h.map(x=>`<tr><td>${x.scenario_code}</td><td>${x.year}</td><td>$${x.premium}</td><td>$${x.current||'—'}</td></tr>`).join('')+'</table>';}
+async function loadTmpl(){let s=await (await fetch('/api/scenarios')).json();tmplTable.innerHTML='<table><tr><th>Scenario</th><th>Vehicle</th><th>Limits</th><th>Simulated Premium</th><th>Source Page</th></tr>'+s.map(x=>`<tr><td>${x.code}</td><td>${x.vehicle}</td><td>${x.limits}</td><td>$${x.final_premium||'BLOCKED'}</td><td>${x.page}</td></tr>`).join('')+'</table>';}
+async function doApprove(){let r=await fetch('/api/approve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reviewer:rev.value,comment:cmt.value})});let d=await r.json();apprMsg.innerHTML=r.ok?'<b style="color:green">✅ APPROVED - '+d.status+'</b>':'<b style="color:red">⛔ BLOCKED - '+d.error+'</b>';}
+async function loadAudit(){let a=await (await fetch('/api/audit')).json();auditTable.innerHTML='<table><tr><th>Action</th><th>User</th><th>Details</th><th>Time</th></tr>'+a.map(x=>`<tr><td>${x.action}</td><td>${x.user_name}</td><td>${x.details}</td><td>${x.created_at}</td></tr>`).join('')+'</table>';}
+async function doSQL(){let r=await fetch('/api/sql',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q.value})});let d=await r.json();if(d.error){sqlRes.innerHTML='<p style="color:red">'+d.error+'</p>';return;}sqlRes.innerHTML='<table><tr>'+d.columns.map(c=>`<th>${c}</th>`).join('')+'</tr>'+d.rows.map(row=>'<tr>'+d.columns.map(c=>`<td>${row[c]}</td>`).join('')+'</tr>').join('')+'</table>';}
+async function doUpload(){let f=file.files[0];if(!f){upMsg.innerText='File select cheyandi';return;}let fd=new FormData();fd.append('file',f);let r=await fetch('/api/upload',{method:'POST',body:fd});let d=await r.json();upMsg.innerHTML='✅ Uploaded: '+d.file+' | Extracted: '+d.extracted+' scenarios | Provider: '+d.provider;loadDash();}
+loadDash();
+</script></body></html>
