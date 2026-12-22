@@ -1,0 +1,33 @@
+CREATE TABLE IF NOT EXISTS surveys (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    state TEXT, lob TEXT, effective_date TEXT, due_date TEXT,
+    engine_name TEXT, engine_version TEXT, engine_type TEXT
+);
+CREATE TABLE IF NOT EXISTS scenarios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    survey_id INTEGER, scenario_id TEXT UNIQUE,
+    driver_age INTEGER, gender TEXT, marital_status TEXT,
+    vehicle TEXT, annual_miles INTEGER, limit_coverage TEXT,
+    deductible INTEGER, discounts TEXT, tier TEXT,
+    base_premium REAL, final_premium REAL, calculation_trace TEXT,
+    source_page INTEGER, source_text TEXT, status TEXT DEFAULT 'CLEAN'
+);
+CREATE TABLE IF NOT EXISTS exceptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    exception_id TEXT UNIQUE, scenario_id TEXT, type TEXT,
+    severity TEXT, message TEXT, status TEXT DEFAULT 'Open'
+);
+CREATE TABLE IF NOT EXISTS historical_premiums (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    scenario_id TEXT, year INTEGER, premium REAL, rate_change_note TEXT
+);
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    action TEXT, user_name TEXT, details TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS approvals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    reviewer_name TEXT, comment TEXT, status TEXT DEFAULT 'PENDING',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
