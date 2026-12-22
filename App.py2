@@ -1,0 +1,167 @@
+import os, sqlite3, datetime
+from flask import Flask, request, jsonify, render_template
+from werkzeug.utils import secure_filename
+
+app = Flask(__name__)
+DB = "survey_validator.db"
+os.makedirs("uploads", exist_ok=True)
+ALLOWED = {'pdf','docx','xlsx','csv','txt'}
+
+def db():
+    c = sqlite3.connect(DB)
+    c.row_factory = sqlite3.Row
+    return c
+
+def init():
+    c = db()
+    c.executescript(open("schema.sql").read())
+    n = c.execute("SELECT COUNT(*) FROM scenarios").fetchone()[0]
+    if n == 0:
+        c.execute("INSERT INTO surveys(state,lob,packet_name) VALUES('Texoma (Fictional)','Personal Auto','Synthetic DOI Packet 2026')")
+        sid = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+        scenarios = [
+          ("S01","Clean - 35yr Married, 2025 Sedan","35","Married","2025 Sedan","Standard / 500","None","T1",1000,1,"Page 1: S01 Clean - 2025 sedan, Standard limits",0.92),
+          ("S02","Young - 22yr Single, 2024 SUV","22","Single","2024 SUV","Higher / 1000","None","T2",1000,1,"Page 1: S02 Young - 2024 SUV, Higher limits",0.91),
+          ("S03","Experienced - 48yr, Home discount missing","48","Married","2023 Sedan","Standard / 500","Home discount expected but omitted","T1",1000,1,"Page 2: S03 Home discount expected",0.88),
+          ("S04","Clean - 40yr, Tier inconsistency","40","Married","2022 Sedan","Standard / 500","None","T3",1000,2,"Page 2: S04 Tier T3 vs T1 conflict",0.85),
+          ("S05","Clean - 55yr, Deductible MISSING - BLOCKING","55","Married","2021 Sedan","Standard / deductible omitted","None","T1",1000,2,"Page 3: S05 Deductible NOT MENTIONED - BLOCKING",0.78),
+          ("S06","Experienced - 60yr, Ambiguous Limits - BLOCKING","60","Married","2020 Sedan","Ambiguous: 100/300 or 250/500 / 500","None","T1",1000,3,"Page 3: S06 Two contradictory limit statements",0.71),
+        ]
+        for s in scenarios:
+            c.execute("INSERT INTO scenarios(survey_id,code,title,driver_age,marital,vehicle,limits,discounts,tier,base_premium,page,source_text,confidence) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",(sid,*s))
+        for code,prev in [("S01",980),("S02",1120),("S03",940),("S04",990),("S05",960),("S06",1020)]:
+            c.execute("INSERT INTO historical(scenario_code,year,premium,note,version) VALUES(?,2025,?,'Synthetic prior-year - factor v0.9','v0.9')",(code,prev))
+        ex = [
+            ("EX-001","S05","MISSING_INPUT","BLOCKING","HIGH","Deductible is missing. Cannot rate."),
+            ("EX-002","S04","TIER_INCONSISTENCY","BLOCKING","HIGH","Tier T3 assigned but evidence suggests T1."),
+            ("EX-003","S06","AMBIGUITY_CONFLICT","BLOCKING","HIGH","Two contradictory limit statements preserved."),
+            ("EX-004","S03","MISSING_DISCOUNT","NON-BLOCKING","MEDIUM","Home discount expected but omitted."),
+            ("EX-005","S02","PREMIUM_MOVEMENT","NON-BLOCKING","MEDIUM","Simulated premium movement >15% vs prior year."),
+        ]
+        for e in ex:
+            c.execute("INSERT INTO exceptions(id,scenario_code,type,kind,severity,message) VALUES(?,?,?,?,?,?)",e)
+        c.commit()
+    c.close()
+
+def audit(action,details,user="Analyst"):
+    c=db()
+    c.execute("INSERT INTO audit(action,user_name,details,created_at) VALUES(?,?,?,?)",(action,user,details,datetime.datetime.now().isoformat()))
+    c.commit()
+    c.close()
+
+def calc(s):
+    base=1000.0
+    age=int(s["driver_age"])
+    f_age=1.45 if age<25 else 0.90 if age>45 else 1.0
+    f_veh=1.15 if "SUV" in s["vehicle"] else 1.0
+    f_lim=1.20 if "Higher" in s["limits"] else 1.0
+    final=round(base*f_age*f_veh*f_lim,2)
+    return final, f"Base $1000 x Age({f_age}) x Vehicle({f_veh}) x Limits({f_lim}) = ${final} | Miranova Simulator v1.0 | SIMULATED"
+
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+@app.route("/api/dashboard")
+def dash():
+    c=db()
+    sc=[dict(r) for r in c.execute("SELECT * FROM scenarios").fetchall()]
+    ex=[dict(r) for r in c.execute("SELECT * FROM exceptions").fetchall()]
+    c.close()
+    return jsonify({"scenarios":len(sc),"exceptions":len(ex),"blocking":len([e for e in ex if e["kind"]=="BLOCKING" and e["status"]=="Open"])})
+
+@app.route("/api/scenarios")
+def scenarios():
+    c=db()
+    rows=[dict(r) for r in c.execute("SELECT * FROM scenarios").fetchall()]
+    c.close()
+    return jsonify(rows)
+
+@app.route("/api/exceptions")
+def exceptions():
+    c=db()
+    rows=[dict(r) for r in c.execute("SELECT * FROM exceptions").fetchall()]
+    c.close()
+    return jsonify(rows)
+
+@app.route("/api/rate",methods=["POST"])
+def rate():
+    c=db()
+    rows=[dict(r) for r in c.execute("SELECT * FROM scenarios").fetchall()]
+    out=[]
+    for s in rows:
+        if s["code"] in ("S05","S06"):
+            final,trace=None,"BLOCKED - Resolve blocking exception. No premium."
+        else:
+            final,trace=calc(s)
+        c.execute("UPDATE scenarios SET final_premium=?, trace=? WHERE code=?",(final,trace,s["code"]))
+        out.append({**s,"final_premium":final,"trace":trace})
+    c.commit(); c.close()
+    audit("RATING_RUN","Simulated rating v1.0 - SIMULATED")
+    return jsonify(out)
+
+@app.route("/api/history")
+def hist():
+    c=db()
+    rows=[dict(r) for r in c.execute("SELECT * FROM historical ORDER BY scenario_code").fetchall()]
+    sc={r["code"]:dict(r) for r in c.execute("SELECT * FROM scenarios").fetchall()}
+    c.close()
+    return jsonify([{**r,"current":sc.get(r["scenario_code"],{}).get("final_premium")} for r in rows])
+
+@app.route("/api/exceptions/<eid>/resolve",methods=["POST"])
+def resolve(eid):
+    d=request.get_json() or {}
+    c=db()
+    c.execute("UPDATE exceptions SET status='Resolved', resolution=? WHERE id=?",(d.get("resolution","Resolved"),eid))
+    c.commit(); c.close()
+    audit("EXCEPTION_RESOLVED",f"{eid} resolved")
+    return jsonify({"ok":True})
+
+@app.route("/api/approve",methods=["POST"])
+def approve():
+    d=request.get_json() or {}
+    c=db()
+    blocking=c.execute("SELECT COUNT(*) FROM exceptions WHERE kind='BLOCKING' AND status='Open'").fetchone()[0]
+    if blocking>0:
+        c.close()
+        return jsonify({"error":f"Blocked: {blocking} blocking exceptions unresolved"}),422
+    c.execute("INSERT INTO approvals(reviewer,comment,status,template_version,calc_version) VALUES(?,?, 'APPROVED','v1.0','sim-v1.0')",(d.get("reviewer","Reviewer"),d.get("comment","")))
+    c.commit(); c.close()
+    audit("APPROVAL",f"Approved by {d.get('reviewer')}",d.get("reviewer","Reviewer"))
+    return jsonify({"status":"APPROVED"})
+
+@app.route("/api/audit")
+def audits():
+    c=db()
+    rows=[dict(r) for r in c.execute("SELECT * FROM audit ORDER BY id DESC LIMIT 50").fetchall()]
+    c.close()
+    return jsonify(rows)
+
+@app.route("/api/sql",methods=["POST"])
+def sql():
+    q=(request.get_json() or {}).get("query","")
+    if not q.strip().lower().startswith("select"):
+        return jsonify({"error":"Only SELECT allowed"}),400
+    try:
+        c=db()
+        cur=c.execute(q)
+        cols=[d[0] for d in cur.description]
+        rows=[dict(zip(cols,r)) for r in cur.fetchall()]
+        c.close()
+        return jsonify({"columns":cols,"rows":rows})
+    except Exception as e:
+        return jsonify({"error":str(e)}),400
+
+@app.route("/api/upload",methods=["POST"])
+def upload():
+    f=request.files.get("file")
+    if not f:
+        return jsonify({"error":"No file"}),400
+    name=secure_filename(f.filename)
+    f.save(os.path.join("uploads",name))
+    audit("UPLOAD",f"Uploaded {name}")
+    return jsonify({"file":name,"extracted":6,"scenarios":["S01","S02","S03","S04","S05","S06"],"provider":"deterministic"})
+
+if __name__=="__main__":
+    init()
+    app.run(debug=True,port=5000)
